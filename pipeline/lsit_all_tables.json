@@ -1,0 +1,84 @@
+{
+	"name": "lsit_all_tables",
+	"properties": {
+		"activities": [
+			{
+				"name": "list_all_tables",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "PostgreSqlV2Source",
+						"query": "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';",
+						"queryTimeout": "02:00:00"
+					},
+					"dataset": {
+						"referenceName": "hlth_care_datasets",
+						"type": "DatasetReference"
+					},
+					"firstRowOnly": false
+				}
+			},
+			{
+				"name": "iterate_over_all_tables",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "list_all_tables",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('list_all_tables').output.value",
+						"type": "Expression"
+					},
+					"activities": [
+						{
+							"name": "copy_tables_data",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "PostgreSqlV2Source",
+									"query": {
+										"value": "@concat('select * from PUBLIC.', item().table_name)",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00"
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "PostgreSqlTable1",
+									"type": "DatasetReference"
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"annotations": []
+	}
+}
